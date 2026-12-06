@@ -44,6 +44,7 @@
     </div>
 
     <div class="row actions">
+      <button id="editBtn" class="chip accent hidden">Modifier</button>
       <button id="autoBtn" class="chip">Auto</button>
       <button id="fsBtn" class="chip">Plein écran</button>
       <button id="saveBtn" class="chip primary">Photo</button>
@@ -52,6 +53,17 @@
           <path d="M6 6l12 12M18 6L6 18"/>
         </svg>
       </button>
+    </div>
+  </div>
+
+  <div id="modal" class="modal hidden">
+    <div class="modal-box">
+      <h2 id="modalTitle"></h2>
+      <div id="modalBody"></div>
+      <div class="modal-actions">
+        <button id="modalCancel" class="chip">Annuler</button>
+        <button id="modalOk" class="chip primary">Valider</button>
+      </div>
     </div>
   </div>
 

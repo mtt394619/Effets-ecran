@@ -417,6 +417,160 @@ const Effects = (() => {
     setCount() {}
   }
 
+  class Texte extends Base {
+    init(o) {
+      this.o = o;
+      this.text = (o.text || "").trim() || "✨";
+      this.fs = Math.min(o.w * 0.16, 90);
+      this.ctx.font = `bold ${this.fs}px sans-serif`;
+      const m = this.ctx.measureText(this.text);
+      this.tw = m.width;
+      this.th = this.fs * 1.2;
+      this.x = rand(this.tw / 2 + 24, o.w - this.tw / 2 - 24);
+      this.y = rand(this.th, o.h - this.th);
+      const v = rand(60, 110);
+      const a = rand(0, Math.PI * 2);
+      this.vx = Math.cos(a) * v;
+      this.vy = Math.sin(a) * v;
+    }
+    step(dt) {
+      const { ctx, o } = this;
+      ctx.clearRect(0, 0, o.w, o.h);
+      const t = performance.now() / 1000;
+      this.x += this.vx * dt * o.speed;
+      this.y += this.vy * dt * o.speed;
+      const mx = this.tw / 2 + 20;
+      if (this.x < mx) { this.x = mx; this.vx = Math.abs(this.vx); }
+      if (this.x > o.w - mx) { this.x = o.w - mx; this.vx = -Math.abs(this.vx); }
+      if (this.y < this.th) { this.y = this.th; this.vy = Math.abs(this.vy); }
+      if (this.y > o.h - this.th / 2) { this.y = o.h - this.th / 2; this.vy = -Math.abs(this.vy); }
+      const c = o.colors[Math.floor(t / 2) % o.colors.length];
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      ctx.rotate(Math.sin(t * 1.3) * 0.05);
+      ctx.font = `bold ${this.fs}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.shadowColor = c;
+      ctx.shadowBlur = 34;
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = c;
+      ctx.fillText(this.text, 0, 0);
+      ctx.globalAlpha = 1;
+      ctx.shadowBlur = 18;
+      ctx.fillText(this.text, 0, 0);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#ffffff";
+      ctx.globalAlpha = 0.9;
+      ctx.fillText(this.text, 0, 0);
+      ctx.restore();
+    }
+    setCount() {}
+  }
+
+  class Logo extends Base {
+    init(o) {
+      this.o = o;
+      this.size = Math.min(o.w, o.h) * 0.3;
+      this.x = rand(this.size, Math.max(this.size + 1, o.w - this.size));
+      this.y = rand(this.size, Math.max(this.size + 1, o.h - this.size));
+      const v = rand(50, 95);
+      const a = rand(0, Math.PI * 2);
+      this.vx = Math.cos(a) * v;
+      this.vy = Math.sin(a) * v;
+    }
+    step(dt) {
+      const { ctx, o } = this;
+      ctx.clearRect(0, 0, o.w, o.h);
+      const t = performance.now() / 1000;
+      this.x += this.vx * dt * o.speed;
+      this.y += this.vy * dt * o.speed;
+      if (this.x < this.size / 2) { this.x = this.size / 2; this.vx = Math.abs(this.vx); }
+      if (this.x > o.w - this.size / 2) { this.x = o.w - this.size / 2; this.vx = -Math.abs(this.vx); }
+      if (this.y < this.size / 2) { this.y = this.size / 2; this.vy = Math.abs(this.vy); }
+      if (this.y > o.h - this.size / 2) { this.y = o.h - this.size / 2; this.vy = -Math.abs(this.vy); }
+      const c = o.colors[Math.floor(t / 2) % o.colors.length];
+      const s = this.size * (1 + 0.04 * Math.sin(t * 2));
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      ctx.rotate(Math.sin(t * 0.9) * 0.04);
+      if (this.img) {
+        ctx.shadowColor = c;
+        ctx.shadowBlur = 40;
+        ctx.drawImage(this.img, -s / 2, -s / 2, s, s);
+      } else {
+        ctx.font = `bold ${s * 0.7}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.shadowColor = c;
+        ctx.shadowBlur = 34;
+        ctx.fillStyle = c;
+        ctx.fillText("★", 0, 0);
+      }
+      ctx.restore();
+    }
+    setCount() {}
+  }
+
+  class CompteARebours extends Base {
+    init(o) {
+      this.o = o;
+      this.end = o.countdownEnd || Date.now() + 5 * 60000;
+      this.total = Math.max(1, this.end - Date.now());
+    }
+    step(dt) {
+      const { ctx, o } = this;
+      const t = performance.now() / 1000;
+      const g0 = ctx.createLinearGradient(0, 0, 0, o.h);
+      g0.addColorStop(0, "#0a0a18");
+      g0.addColorStop(1, "#05050c");
+      ctx.fillStyle = g0;
+      ctx.fillRect(0, 0, o.w, o.h);
+      const rem = Math.max(0, (this.end - Date.now()) / 1000);
+      const c = o.colors[0];
+      const cx = o.w / 2;
+      const cy = o.h / 2;
+      const R = Math.min(o.w, o.h) * 0.34;
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineWidth = Math.max(8, R * 0.07);
+      ctx.strokeStyle = "rgba(255,255,255,0.08)";
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.stroke();
+      const frac = Math.min(1, rem * 1000 / this.total);
+      ctx.strokeStyle = c;
+      ctx.shadowColor = c;
+      ctx.shadowBlur = 24;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      const fs = Math.min(o.w * 0.17, 96);
+      const pulse = 1 + 0.025 * Math.sin(t * 2 * Math.max(o.speed, 0.3));
+      const h = Math.floor(rem / 3600);
+      const m = Math.floor((rem % 3600) / 60);
+      const s = Math.floor(rem % 60);
+      const label = (h > 0 ? h + ":" : "") + String(m).padStart(h > 0 ? 2 : 1, "0") + ":" + String(s).padStart(2, "0");
+      ctx.translate(cx, cy);
+      ctx.scale(pulse, pulse);
+      ctx.font = `bold ${fs}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.shadowColor = c;
+      ctx.shadowBlur = 26;
+      ctx.fillStyle = rem <= 0 ? o.colors[1 % o.colors.length] : "#ffffff";
+      ctx.globalAlpha = rem <= 0 ? 0.55 + 0.45 * Math.abs(Math.sin(t * 4)) : 1;
+      ctx.fillText(label, 0, 0);
+      if (rem <= 0) {
+        ctx.font = `bold ${fs * 0.22}px sans-serif`;
+        ctx.fillText("Terminé !", 0, fs * 0.75);
+      }
+      ctx.restore();
+    }
+    setCount() {}
+  }
+
   const REGISTRY = {
     particules: { cls: Particules, name: "Particules" },
     neige: { cls: Neige, name: "Neige" },
@@ -427,6 +581,9 @@ const Effects = (() => {
     matrice: { cls: Matrice, name: "Matrix" },
     confettis: { cls: Confettis, name: "Confettis" },
     vagues: { cls: Vagues, name: "Vagues" },
+    texte: { cls: Texte, name: "Texte" },
+    logo: { cls: Logo, name: "Logo" },
+    compte: { cls: CompteARebours, name: "Compte à rebours" },
   };
 
   function create(key, ctx, opts) {

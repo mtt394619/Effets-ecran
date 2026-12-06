@@ -1,4 +1,4 @@
-const CACHE = "effets-ecran-v1";
+const CACHE = "effets-ecran-v2";
 const ASSETS = [
   "./",
   "./index.html",

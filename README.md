@@ -4,7 +4,7 @@ Application web installable sur téléphone (Android / iPhone) qui affiche des a
 
 ## Effets disponibles
 
-Particules • Neige • Pluie • Étoiles (avec étoiles filantes) • Néon (taches lumineuses) • Bulles • Matrix • Confettis • Vagues
+Particules • Neige • Pluie • Étoiles (avec étoiles filantes) • Néon (taches lumineuses) • Bulles • Matrix • Confettis • Vagues • **Texte flottant personnalisé** (halo néon, emojis acceptés) • **Logo flottant** (votre image, style économiseur DVD) • **Compte à rebours** (anneau progressif, alerte « Terminé ! »)
 
 6 palettes de couleurs, réglages de quantité et de vitesse, mode **Auto** (change d'effet toutes les 15 s, garde l'écran allumé), capture photo PNG, plein écran.
 

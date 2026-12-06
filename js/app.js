@@ -9,6 +9,12 @@
   const fsBtn = document.getElementById("fsBtn");
   const autoBtn = document.getElementById("autoBtn");
   const saveBtn = document.getElementById("saveBtn");
+  const editBtn = document.getElementById("editBtn");
+  const modal = document.getElementById("modal");
+  const modalTitle = document.getElementById("modalTitle");
+  const modalBody = document.getElementById("modalBody");
+  const modalOk = document.getElementById("modalOk");
+  const modalCancel = document.getElementById("modalCancel");
   const densityInput = document.getElementById("density");
   const speedInput = document.getElementById("speed");
   const effectChips = document.getElementById("effectChips");
@@ -31,7 +37,11 @@
     speed: 1,
     auto: false,
     hidden: false,
+    text: "",
+    logoData: null,
+    countdownEnd: null,
   };
+  let logoImg = null;
 
   let current = null;
   let last = performance.now();
@@ -47,16 +57,42 @@
       count: state.density,
       speed: state.speed,
       colors: PALETTES[state.palette].colors,
+      text: state.text,
+      logoImage: logoImg,
+      countdownEnd: state.countdownEnd,
     };
   }
 
-  function setEffect(key) {
+  function recreate() {
+    current = Effects.create(state.effect, ctx, {
+      ...makeOpts(),
+      w: window.innerWidth,
+      h: window.innerHeight,
+    });
+  }
+
+  function updateEditBtn() {
+    const editable = ["texte", "logo", "compte"].includes(state.effect);
+    editBtn.classList.toggle("hidden", !editable);
+    editBtn.textContent =
+      state.effect === "texte" ? "Modifier le texte"
+      : state.effect === "logo" ? "Changer le logo"
+      : "Régler le temps";
+  }
+
+  function setEffect(key, skipConfig = false) {
     state.effect = key;
-    current = Effects.create(key, ctx, makeOpts());
+    recreate();
     [...effectChips.children].forEach((c) =>
       c.classList.toggle("active", c.dataset.key === key)
     );
     localStorage.setItem("fx-effect", key);
+    updateEditBtn();
+    if (!skipConfig) {
+      if (key === "texte" && !state.text) configureTexte();
+      else if (key === "logo" && !state.logoData) configureLogo();
+      else if (key === "compte") configureCompte();
+    }
   }
 
   function setPalette(key) {
@@ -105,6 +141,146 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
   }
+
+  let modalOnOk = null;
+  function openModal(title, buildBody, onOk) {
+    modalTitle.textContent = title;
+    modalBody.innerHTML = "";
+    buildBody(modalBody);
+    modalOnOk = onOk;
+    modal.classList.remove("hidden");
+  }
+  function closeModal() {
+    modal.classList.add("hidden");
+    modalOnOk = null;
+  }
+  modalOk.addEventListener("click", () => {
+    const cb = modalOnOk;
+    closeModal();
+    if (cb) cb();
+  });
+  modalCancel.addEventListener("click", closeModal);
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) closeModal();
+  });
+
+  function configureTexte() {
+    openModal("Texte à afficher", (body) => {
+      const hint = document.createElement("p");
+      hint.className = "modal-hint";
+      hint.textContent = "Emojis acceptés. Le texte rebondit sur l'écran avec un halo néon.";
+      const input = document.createElement("input");
+      input.type = "text";
+      input.maxLength = 24;
+      input.placeholder = "Ex : 🎉 Bon anniversaire";
+      input.value = state.text;
+      input.id = "fxTextInput";
+      body.append(hint, input);
+      setTimeout(() => input.focus(), 100);
+    }, () => {
+      const input = document.getElementById("fxTextInput");
+      state.text = (input ? input.value : "").trim();
+      localStorage.setItem("fx-text", state.text);
+      recreate();
+    });
+  }
+
+  function configureLogo() {
+    openModal("Logo flottant", (body) => {
+      const hint = document.createElement("p");
+      hint.className = "modal-hint";
+      hint.textContent = "Choisissez une image (logo, photo, emoji en image). Elle rebondira sur l'écran.";
+      const fileBtn = document.createElement("button");
+      fileBtn.className = "chip primary file-btn";
+      fileBtn.textContent = "Choisir une image";
+      const file = document.createElement("input");
+      file.type = "file";
+      file.accept = "image/*";
+      file.id = "fxLogoFile";
+      fileBtn.appendChild(file);
+      const preview = document.createElement("img");
+      preview.className = "modal-preview";
+      preview.id = "fxLogoPreview";
+      if (state.logoData) {
+        preview.src = state.logoData;
+        preview.classList.add("show");
+      }
+      file.addEventListener("change", () => {
+        const f = file.files && file.files[0];
+        if (!f) return;
+        const url = URL.createObjectURL(f);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          const max = 512;
+          const sc = Math.min(1, max / Math.max(img.width, img.height));
+          const c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round(img.width * sc));
+          c.height = Math.max(1, Math.round(img.height * sc));
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          state.logoData = c.toDataURL("image/png");
+          const p = document.getElementById("fxLogoPreview");
+          if (p) { p.src = state.logoData; p.classList.add("show"); }
+        };
+        img.src = url;
+      });
+      body.append(hint, fileBtn, preview);
+    }, () => {
+      if (!state.logoData) return;
+      localStorage.setItem("fx-logo", state.logoData);
+      loadLogo();
+      recreate();
+    });
+  }
+
+  function configureCompte() {
+    openModal("Compte à rebours", (body) => {
+      const hint = document.createElement("p");
+      hint.className = "modal-hint";
+      hint.textContent = "Durée avant zéro. L'anneau se vide progressivement.";
+      const row = document.createElement("div");
+      row.className = "modal-row";
+      const mk = (id, label, val) => {
+        const wrap = document.createElement("label");
+        const l = document.createElement("span");
+        l.className = "label";
+        l.textContent = label;
+        const i = document.createElement("input");
+        i.type = "number";
+        i.min = "0";
+        i.max = "99";
+        i.value = String(val);
+        i.id = id;
+        wrap.append(l, i);
+        return wrap;
+      };
+      row.append(mk("fxH", "Heures", 0), mk("fxM", "Minutes", 5));
+      body.append(hint, row);
+    }, () => {
+      const h = Math.max(0, Math.min(99, +((document.getElementById("fxH") || {}).value || 0)));
+      const m = Math.max(0, Math.min(59, +((document.getElementById("fxM") || {}).value || 0)));
+      const ms = (h * 3600 + m * 60) * 1000;
+      state.countdownEnd = Date.now() + (ms > 0 ? ms : 60000);
+      localStorage.setItem("fx-countdown", String(state.countdownEnd));
+      recreate();
+    });
+  }
+
+  function loadLogo() {
+    if (!state.logoData) { logoImg = null; return; }
+    const img = new Image();
+    img.onload = () => {
+      logoImg = img;
+      if (state.effect === "logo") recreate();
+    };
+    img.src = state.logoData;
+  }
+
+  editBtn.addEventListener("click", () => {
+    if (state.effect === "texte") configureTexte();
+    else if (state.effect === "logo") configureLogo();
+    else if (state.effect === "compte") configureCompte();
+  });
 
   function buildChips() {
     for (const [key, def] of Object.entries(Effects.REGISTRY)) {
@@ -223,6 +399,12 @@
     if (d) { state.density = +d; densityInput.value = d; }
     const s = localStorage.getItem("fx-speed");
     if (s) { state.speed = +s; speedInput.value = Math.round(+s * 100); }
+    const t = localStorage.getItem("fx-text");
+    if (t) state.text = t;
+    const l = localStorage.getItem("fx-logo");
+    if (l) state.logoData = l;
+    const cd = localStorage.getItem("fx-countdown");
+    if (cd) state.countdownEnd = +cd;
   }
 
   function registerSW() {
@@ -234,7 +416,8 @@
   buildChips();
   restore();
   resize();
-  setEffect(state.effect);
+  loadLogo();
+  setEffect(state.effect, true);
   setPalette(state.palette);
   requestAnimationFrame(loop);
   registerSW();
