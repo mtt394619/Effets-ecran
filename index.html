@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#07070f" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="icon" href="icons/icon-192.png" />
+  <title>Effets d'écran</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <button id="hideBtn" class="chip icon-chip" title="Masquer les contrôles" aria-label="Masquer les contrôles">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>
+    </svg>
+  </button>
+
+  <div id="controls">
+    <div class="row chips" id="effectChips"></div>
+
+    <div class="row">
+      <div class="group">
+        <span class="label">Couleurs</span>
+        <div class="chips" id="paletteChips"></div>
+      </div>
+    </div>
+
+    <div class="row sliders">
+      <label class="slider">
+        <span class="label">Quantité</span>
+        <input type="range" id="density" min="10" max="200" value="80" />
+      </label>
+      <label class="slider">
+        <span class="label">Vitesse</span>
+        <input type="range" id="speed" min="10" max="200" value="100" />
+      </label>
+    </div>
+
+    <div class="row actions">
+      <button id="autoBtn" class="chip">Auto</button>
+      <button id="fsBtn" class="chip">Plein écran</button>
+      <button id="saveBtn" class="chip primary">Photo</button>
+      <button id="closeBtn" class="chip icon-chip danger" title="Fermer" aria-label="Fermer les contrôles">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M6 6l12 12M18 6L6 18"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script src="js/effects.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
